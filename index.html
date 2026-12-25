@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FORMA — інтернет-магазин</title>
+<style>
+:root{--bg:#f5f6f8;--ink:#171923;--muted:#747987;--line:#e7e9ee;--accent:#635bff;--accent2:#eeeefe;--card:#fff;--green:#16865b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,-apple-system,Segoe UI,Arial,sans-serif}
+button,input,textarea,select{font:inherit}button{cursor:pointer;border:0}
+.top{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.nav{max-width:1180px;margin:auto;padding:16px 22px;display:flex;align-items:center;gap:20px}
+.logo{font-size:23px;font-weight:900;letter-spacing:-1.5px}.logo span{color:var(--accent)}
+.navlinks{display:flex;gap:22px;margin-left:28px;color:var(--muted)}.navlinks a{color:inherit;text-decoration:none}
+.navright{margin-left:auto;display:flex;gap:10px;align-items:center}
+.btn{padding:11px 16px;border-radius:12px;background:var(--accent);color:#fff;font-weight:700;transition:.2s}
+.btn:hover{filter:brightness(.94);transform:translateY(-1px)}.btn.light{background:#f0f1f5;color:var(--ink)}.btn.outline{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.iconbtn{background:#f0f1f5;border-radius:12px;padding:11px 13px}
+.wrap{max-width:1180px;margin:30px auto;padding:0 22px}
+.hero{background:#171923;color:white;border-radius:25px;padding:44px;display:grid;grid-template-columns:1.3fr .7fr;gap:20px;overflow:hidden;position:relative}
+.eyebrow{color:#b8b7ff;font-size:12px;font-weight:800;letter-spacing:1.8px;text-transform:uppercase}
+.hero h1{font-size:clamp(34px,5vw,57px);line-height:1.02;letter-spacing:-2px;margin:13px 0}
+.hero p{color:#c5c7d0;max-width:510px;margin-bottom:24px}
+.hero-art{display:flex;align-items:center;justify-content:center;font-size:140px;filter:drop-shadow(0 18px 20px #0005)}
+.sectionhead{display:flex;align-items:end;justify-content:space-between;margin:34px 0 18px;gap:12px}
+.sectionhead h2{font-size:27px;letter-spacing:-.8px;margin:0}.muted{color:var(--muted)}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+.search{flex:1;min-width:200px;padding:12px 15px;border:1px solid var(--line);border-radius:12px;background:white;outline:none}
+select,.field{padding:11px 12px;border:1px solid var(--line);border-radius:11px;background:#fff;width:100%;outline:none}
+.filters{display:flex;gap:8px;flex-wrap:wrap}.chip{padding:9px 14px;background:#fff;border:1px solid var(--line);border-radius:30px;color:var(--muted)}
+.chip.active{background:var(--accent2);border-color:#d8d6ff;color:var(--accent);font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:17px}
+.product{background:var(--card);border:1px solid var(--line);border-radius:17px;overflow:hidden;transition:.2s;cursor:pointer}
+.product:hover{transform:translateY(-4px);box-shadow:0 12px 28px #1b1d2b0d}
+.productimg{height:190px;background:#eceef3;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:60px}
+.productimg img{width:100%;height:100%;object-fit:cover}
+.productbody{padding:14px}.productbody h3{font-size:15px;margin:0 0 5px}.productbody p{font-size:13px;color:var(--muted);margin:0 0 12px;height:36px;overflow:hidden}
+.price{font-weight:850;font-size:18px}.productfoot{display:flex;justify-content:space-between;align-items:center}
+.add{background:var(--accent2);color:var(--accent);font-weight:800;padding:9px 11px;border-radius:10px}
+.empty{grid-column:1/-1;padding:45px;text-align:center;color:var(--muted);background:#fff;border:1px dashed #d8dbe4;border-radius:16px}
+footer{margin-top:55px;background:#171923;color:#c5c7d0;padding:28px 22px;text-align:center}
+.overlay{position:fixed;inset:0;background:#10121bcc;z-index:10;display:none;align-items:center;justify-content:center;padding:16px}
+.overlay.show{display:flex}.modal{background:#fff;border-radius:20px;padding:24px;width:min(620px,100%);max-height:92vh;overflow:auto;box-shadow:0 25px 70px #0004}
+.modalhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}.modalhead h2{margin:0}
+.close{background:#f0f1f5;border-radius:10px;padding:8px 12px;font-size:18px}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:13px}.formgroup{display:flex;flex-direction:column;gap:6px}.formgroup.full{grid-column:1/-1}.formgroup label{font-size:13px;font-weight:700;color:#555b68}
+textarea.field{min-height:85px;resize:vertical}
+.adminbar{display:none;background:#fff;border:1px solid var(--line);padding:14px;border-radius:14px;margin-bottom:18px;align-items:center;gap:10px;flex-wrap:wrap}
+.adminbar.show{display:flex}.adminbar strong{margin-right:auto}
+.cartrow{display:flex;gap:12px;align-items:center;border-bottom:1px solid var(--line);padding:12px 0}.cartthumb{width:58px;height:58px;border-radius:11px;background:#eef0f5;display:grid;place-items:center;font-size:27px;overflow:hidden}.cartthumb img{width:100%;height:100%;object-fit:cover}
+.cartinfo{flex:1}.cartinfo b{display:block}.qty{display:flex;align-items:center;gap:9px}.qty button{background:#f0f1f5;border-radius:8px;padding:5px 9px}
+.total{display:flex;justify-content:space-between;font-size:19px;font-weight:850;padding:18px 0}
+.notice{background:#fff7df;color:#765a0a;padding:11px 13px;border-radius:10px;font-size:13px;margin:12px 0}
+.hidden{display:none!important}
+@media(max-width:900px){.grid{grid-template-columns:repeat(3,1fr)}.hero{grid-template-columns:1fr}.hero-art{display:none}}
+@media(max-width:650px){.nav{padding:13px 15px}.navlinks{display:none}.wrap{padding:0 15px;margin-top:18px}.hero{padding:28px 23px}.grid{grid-template-columns:repeat(2,1fr);gap:10px}.productimg{height:145px}.productbody{padding:11px}.sectionhead h2{font-size:23px}.formgrid{grid-template-columns:1fr}.formgroup.full{grid-column:auto}.navright .btn{padding:10px 11px}.logo{font-size:20px}}
+</style>
+</head>
+<body>
+<header class="top"><nav class="nav">
+  <div class="logo">FOR<span>MA</span>.</div>
+  <div class="navlinks"><a href="#catalog">Каталог</a><a href="#about">Про магазин</a></div>
+  <div class="navright"><button class="btn light" id="accountToggle" onclick="openAccount()">Реєстрація</button><button class="iconbtn" onclick="openCart()">🛒 <span id="cartCount">0</span></button><button class="btn" id="adminToggle" onclick="toggleAdmin()">Панель адміністратора</button></div>
+</nav></header>
+<main class="wrap">
+  <section class="hero">
+    <div><div class="eyebrow">Нова добірка · 2026</div><h1>Речі, що<br>надихають щодня.</h1><p>Сучасний магазин із простим вибором, зрозумілими цінами та зручним оформленням замовлення.</p><button class="btn" onclick="document.querySelector('#catalog').scrollIntoView({behavior:'smooth'})">Перейти до каталогу →</button></div>
+    <div class="hero-art">🛍️</div>
+  </section>
+  <div class="sectionhead" id="catalog"><div><div class="eyebrow" style="color:var(--accent)">Обирай своє</div><h2>Популярні товари</h2></div><div class="muted" id="productCount"></div></div>
+  <div class="adminbar" id="adminbar"><strong>Панель продавця</strong><span class="muted">Добавляй и редактируй товары</span><button class="btn" onclick="openProductForm()">＋ Додати товар</button><button class="btn light" onclick="closeAdmin()">Закрити</button></div>
+  <div class="toolbar"><input class="search" id="search" placeholder="Поиск товарів..." oninput="renderProducts()"><select id="sort" onchange="renderProducts()" style="width:auto"><option value="default">Спочатку популярні</option><option value="low">Спочатку дешевші</option><option value="high">Спочатку дорожчі</option></select></div>
+  <div class="filters" id="filters"></div>
+  <div class="grid" id="products"></div>
+  <section id="about" style="margin-top:45px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:24px"><h2 style="margin:0 0 8px">Купувати просто</h2><p class="muted" style="margin:0">Обери товар, додай його до кошика та оформи замовлення. Спосіб оплати можна вибрати під час оформлення.</p></section>
+</main>
+<footer>© 2026 FORMA — демонстраційний інтернет-магазин</footer>
+
+<div class="overlay" id="accountModal"><div class="modal"><div class="modalhead"><h2 id="accountTitle">Створити акаунт</h2><button class="close" onclick="closeModal('accountModal')">×</button></div>
+<form id="accountForm" class="formgrid">
+<div class="formgroup full" id="accountNameGroup"><label>Ваше ім’я *</label><input class="field" id="accountName" required maxlength="60" autocomplete="name"></div>
+<div class="formgroup full"><label>Електронна пошта *</label><input class="field" id="accountEmail" type="email" required autocomplete="email"></div>
+<div class="formgroup full"><label>Пароль *</label><input class="field" id="accountPassword" type="password" required minlength="8" autocomplete="new-password" placeholder="Мінімум 8 символів"></div>
+<div class="formgroup full"><div class="notice">Демо-реєстрація: дані зберігаються лише в цьому браузері. Не використовуй пароль від інших сайтів.</div><button class="btn" id="accountSubmit" type="submit">Зареєструватися</button></div>
+</form>
+<div class="muted" style="margin-top:14px;font-size:14px" id="accountSwitch">Вже маєш акаунт? <button class="btn light" type="button" onclick="setAccountMode('login')">Увійти</button></div>
+<div id="accountLoggedIn" class="hidden"><p id="accountWelcome"></p><button class="btn light" type="button" onclick="logoutAccount()">Вийти з акаунта</button></div>
+</div></div>
+
+<div class="overlay" id="productModal"><div class="modal"><div class="modalhead"><h2 id="productFormTitle">Новий товар</h2><button class="close" onclick="closeModal('productModal')">×</button></div>
+<form id="productForm" class="formgrid">
+<input type="hidden" id="editId">
+<div class="formgroup full"><label>Назва товару *</label><input class="field" id="pName" required placeholder="Наприклад, Рюкзак City"></div>
+<div class="formgroup"><label>Ціна (₴) *</label><input class="field" id="pPrice" type="number" min="0" step="0.01" required placeholder="1200"></div>
+<div class="formgroup"><label>Категорія</label><input class="field" id="pCategory" placeholder="Аксессуары"></div>
+<div class="formgroup full"><label>Опис</label><textarea class="field" id="pDescription" placeholder="Розкажи про товар..."></textarea></div>
+<div class="formgroup full"><label>Фото товару (посилання або завантаження)</label><input class="field" id="pImage" placeholder="https://..."><input class="field" id="pFile" type="file" accept="image/*"></div>
+<div class="formgroup full"><button class="btn" type="submit">Зберегти товар</button></div>
+</form></div></div>
+
+<div class="overlay" id="cartModal"><div class="modal"><div class="modalhead"><h2>Кошик</h2><button class="close" onclick="closeModal('cartModal')">×</button></div><div id="cartItems"></div><div class="total"><span>Итого</span><span id="cartTotal">0 ₴</span></div><button class="btn" style="width:100%" onclick="showCheckout()">Оформити замовлення</button></div></div>
+
+<div class="overlay" id="checkoutModal"><div class="modal"><div class="modalhead"><h2>Оформлення замовлення</h2><button class="close" onclick="closeModal('checkoutModal')">×</button></div>
+<form id="checkoutForm" class="formgrid">
+<div class="formgroup"><label>Ім’я *</label><input class="field" id="buyerName" required></div><div class="formgroup"><label>Телефон *</label><input class="field" id="buyerPhone" required placeholder="+380..."></div>
+<div class="formgroup full"><label>Адреса доставки *</label><input class="field" id="buyerAddress" required placeholder="Місто, вулиця, відділення"></div>
+<div class="formgroup full"><label>Спосіб оплати</label><select class="field" id="payment"><option>Готівкою під час отримання</option><option>Карткою під час отримання</option><option>Онлайн-оплата (демо)</option></select></div>
+<div class="formgroup full"><div class="notice">Це демонстраційний магазин: замовлення зберігаються лише в цьому браузері. Реальні платежі не проводяться.</div><button class="btn" type="submit">Підтвердити замовлення</button></div>
+</form></div></div>
+<div class="overlay" id="ordersModal"><div class="modal"><div class="modalhead"><h2>Замовлення</h2><button class="close" onclick="closeModal('ordersModal')">×</button></div><div id="ordersList"></div></div></div>
+
+<script>
+let products=JSON.parse(localStorage.getItem('forma_products')||'[]');
+let cart=JSON.parse(localStorage.getItem('forma_cart')||'{}');
+let orders=JSON.parse(localStorage.getItem('forma_orders')||'[]');
+let category='Все';
+function save(){localStorage.setItem('forma_products',JSON.stringify(products));localStorage.setItem('forma_cart',JSON.stringify(cart));localStorage.setItem('forma_orders',JSON.stringify(orders));}
+function money(n){return new Intl.NumberFormat('uk-UA').format(n)+' ₴'}
+function imgMarkup(p){return p.image?`<img src="${p.image}" alt="">`:(p.emoji||'📦')}
+function renderFilters(){let cats=['Все',...new Set(products.map(p=>p.category||'Інше'))];document.getElementById('filters').innerHTML=cats.map(c=>`<button class="chip ${c===category?'active':''}" onclick="category='${esc(c)}';renderFilters();renderProducts()">${esc(c)}</button>`).join('')}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function renderProducts(){let q=document.getElementById('search').value.toLowerCase();let list=products.filter(p=>(category==='Все'||(p.category||'Інше')===category)&&(p.name+' '+p.description+' '+p.category).toLowerCase().includes(q));let sort=document.getElementById('sort').value;if(sort==='low')list.sort((a,b)=>a.price-b.price);if(sort==='high')list.sort((a,b)=>b.price-a.price);
+document.getElementById('productCount').textContent=list.length+' товарів';document.getElementById('products').innerHTML=list.length?list.map(p=>`<article class="product"><div class="productimg" onclick="showProduct('${p.id}')">${imgMarkup(p)}</div><div class="productbody"><h3>${esc(p.name)}</h3><p>${esc(p.description||'')}</p><div class="productfoot"><span class="price">${money(p.price)}</span><button class="add" onclick="addToCart('${p.id}')">До кошика +</button></div><div class="muted" style="font-size:11px;margin-top:8px">${esc(p.category||'Інше')}</div><div class="admin-actions ${admin?'':'hidden'}" style="display:${admin?'flex':'none'};gap:6px;margin-top:10px"><button class="btn light" onclick="editProduct('${p.id}')">Изменить</button><button class="btn light" onclick="deleteProduct('${p.id}')">Удалить</button></div></div></article>`).join(''):(products.length===0?'<div class="empty">Пока нет товарів. Открой панель администратора и нажми «Додати товар», чтобы опубликовать первый товар.</div>':'<div class="empty">Нічого не знайдено. Спробуй змінити пошук або категорію.</div>')}
+function updateCount(){document.getElementById('cartCount').textContent=Object.values(cart).reduce((a,b)=>a+b,0)}
+function addToCart(id){cart[id]=(cart[id]||0)+1;save();updateCount()}
+function openCart(){renderCart();openModal('cartModal')}
+function renderCart(){let entries=Object.entries(cart).filter(([id,n])=>n>0&&products.some(p=>p.id===id));document.getElementById('cartItems').innerHTML=entries.length?entries.map(([id,n])=>{let p=products.find(x=>x.id===id);return `<div class="cartrow"><div class="cartthumb">${imgMarkup(p)}</div><div class="cartinfo"><b>${esc(p.name)}</b><span class="muted">${money(p.price)}</span></div><div class="qty"><button onclick="changeQty('${id}',-1)">−</button>${n}<button onclick="changeQty('${id}',1)">+</button></div></div>`}).join(''):'<div class="empty">Кошик пока пуста</div>';document.getElementById('cartTotal').textContent=money(entries.reduce((s,[id,n])=>s+products.find(p=>p.id===id).price*n,0))}
+function changeQty(id,d){cart[id]=(cart[id]||0)+d;if(cart[id]<=0)delete cart[id];save();updateCount();renderCart()}
+function showCheckout(){if(!Object.keys(cart).length){alert('Спочатку додай товари до кошика.');return}closeModal('cartModal');openModal('checkoutModal')}
+function openModal(id){document.getElementById(id).classList.add('show')}function closeModal(id){document.getElementById(id).classList.remove('show')}
+let admin=false;
+const ADMIN_SALT='6cff34fa9e497281a11a0afe356e619a',ADMIN_HASH='950fe4f1daea1be6089ecd98509cc8ccd94f46bacbfe4cf10b4ca1e7ce7c4e0d';
+async function isAdminPassword(value){
+  const enc=new TextEncoder(),salt=Uint8Array.from(ADMIN_SALT.match(/../g),x=>parseInt(x,16));
+  const key=await crypto.subtle.importKey('raw',enc.encode(value),'PBKDF2',false,['deriveBits']);
+  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:600000},key,256);
+  return Array.from(new Uint8Array(bits),b=>b.toString(16).padStart(2,'0')).join('')===ADMIN_HASH;
+}
+async function toggleAdmin(){
+  if(admin){closeAdmin();return;}
+  const pin=prompt('Введіть пароль адміністратора:');
+  if(pin===null)return;
+  if(!await isAdminPassword(pin)){alert('Неправильний пароль.');return;}
+  admin=true;
+  document.getElementById('adminbar').classList.add('show');
+  document.getElementById('adminToggle').textContent='Вийти з панелі';
+  renderProducts();
+}
+function closeAdmin(){
+  admin=false;
+  document.getElementById('adminbar').classList.remove('show');
+  document.getElementById('adminToggle').textContent='Панель адміністратора';
+  renderProducts();
+}
+function openProductForm(p=null){document.getElementById('productForm').reset();document.getElementById('editId').value=p?.id||'';document.getElementById('productFormTitle').textContent=p?'Редагувати товар':'Новий товар';if(p){pName.value=p.name;pPrice.value=p.price;pCategory.value=p.category||'';pDescription.value=p.description||'';pImage.value=p.image||''}openModal('productModal')}
+function editProduct(id){openProductForm(products.find(p=>p.id===id))}
+function deleteProduct(id){if(confirm('Видалити цей товар?')){products=products.filter(p=>p.id!==id);delete cart[id];save();renderFilters();renderProducts();updateCount()}}
+document.getElementById('productForm').addEventListener('submit',async e=>{e.preventDefault();let id=editId.value||'p'+Date.now();let old=products.find(p=>p.id===id);let image=pImage.value.trim()||old?.image||'';let file=pFile.files[0];if(file)image=await new Promise(resolve=>{let r=new FileReader();r.onload=()=>resolve(r.result);r.readAsDataURL(file)});let p={id,name:pName.value.trim(),price:Number(pPrice.value),category:pCategory.value.trim()||'Інше',description:pDescription.value.trim(),image,emoji:'📦'};let ix=products.findIndex(x=>x.id===id);if(ix>=0)products[ix]=p;else products.unshift(p);save();closeModal('productModal');renderFilters();renderProducts()});
+document.getElementById('checkoutForm').addEventListener('submit',e=>{e.preventDefault();let items=Object.entries(cart).map(([id,n])=>{let p=products.find(x=>x.id===id);return p?{name:p.name,price:p.price,qty:n}:null}).filter(Boolean);let total=items.reduce((s,p)=>s+p.price*p.qty,0);orders.unshift({id:'№'+(1000+orders.length+1),date:new Date().toLocaleString('ru-RU'),name:buyerName.value,phone:buyerPhone.value,address:buyerAddress.value,payment:payment.value,items,total});cart={};save();updateCount();closeModal('checkoutModal');e.target.reset();alert('Замовлення прийнято в деморежимі! Дякуємо за покупку.');});
+function showProduct(id){let p=products.find(x=>x.id===id);if(p)alert(p.name+'\\n\\n'+p.description+'\\n\\nЦіна: '+money(p.price))}
+let accountMode='register';
+let currentAccount=JSON.parse(localStorage.getItem('forma_current_account')||'null');
+function getAccounts(){return JSON.parse(localStorage.getItem('forma_accounts')||'[]')}
+async function hashPassword(password,salt){
+  const data=new TextEncoder().encode(salt+password);
+  const digest=await crypto.subtle.digest('SHA-256',data);
+  return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+}
+function setAccountMode(mode){
+  accountMode=mode;
+  document.getElementById('accountTitle').textContent=mode==='register'?'Створити акаунт':'Вхід в акаунт';
+  document.getElementById('accountNameGroup').classList.toggle('hidden',mode!=='register');
+  document.getElementById('accountName').required=mode==='register';
+  document.getElementById('accountPassword').autocomplete=mode==='register'?'new-password':'current-password';
+  document.getElementById('accountSubmit').textContent=mode==='register'?'Зареєструватися':'Увійти';
+  document.getElementById('accountSwitch').innerHTML=mode==='register'?'Вже маєш акаунт? <button class="btn light" type="button" onclick="setAccountMode(\'login\')">Увійти</button>':'Ще не маєш акаунта? <button class="btn light" type="button" onclick="setAccountMode(\'register\')">Реєстрація</button>';
+}
+function updateAccountButton(){
+  const btn=document.getElementById('accountToggle');
+  btn.textContent=currentAccount?(currentAccount.name||'Мій акаунт'):'Реєстрація';
+}
+function openAccount(){
+  document.getElementById('accountForm').reset();
+  const logged=!!currentAccount;
+  document.getElementById('accountForm').classList.toggle('hidden',logged);
+  document.getElementById('accountSwitch').classList.toggle('hidden',logged);
+  document.getElementById('accountLoggedIn').classList.toggle('hidden',!logged);
+  if(logged){
+    document.getElementById('accountTitle').textContent='Мій акаунт';
+    document.getElementById('accountWelcome').textContent='Ви увійшли як '+currentAccount.email;
+  }else setAccountMode('register');
+  openModal('accountModal');
+}
+function logoutAccount(){
+  currentAccount=null;
+  localStorage.removeItem('forma_current_account');
+  closeModal('accountModal');
+  updateAccountButton();
+}
+document.getElementById('accountForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const name=document.getElementById('accountName').value.trim();
+  const email=document.getElementById('accountEmail').value.trim().toLowerCase();
+  const password=document.getElementById('accountPassword').value;
+  const accounts=getAccounts();
+  if(accountMode==='register'){
+    if(accounts.some(a=>a.email===email)){alert('Ця пошта вже зареєстрована. Увійдіть в акаунт.');return}
+    const salt=crypto.getRandomValues(new Uint8Array(16));
+    const saltHex=Array.from(salt,b=>b.toString(16).padStart(2,'0')).join('');
+    accounts.push({name,email,salt:saltHex,passwordHash:await hashPassword(password,saltHex)});
+    localStorage.setItem('forma_accounts',JSON.stringify(accounts));
+    currentAccount={name,email};
+  }else{
+    const account=accounts.find(a=>a.email===email);
+    if(!account||await hashPassword(password,account.salt)!==account.passwordHash){alert('Неправильна пошта або пароль.');return}
+    currentAccount={name:account.name,email:account.email};
+  }
+  localStorage.setItem('forma_current_account',JSON.stringify(currentAccount));
+  updateAccountButton();
+  openAccount();
+});
+updateAccountButton();
+renderFilters();renderProducts();updateCount();
+</script>
+</body></html>
