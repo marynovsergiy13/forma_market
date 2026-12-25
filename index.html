@@ -109,117 +109,42 @@ textarea.field{min-height:85px;resize:vertical}
 </form></div></div>
 <div class="overlay" id="ordersModal"><div class="modal"><div class="modalhead"><h2>Замовлення</h2><button class="close" onclick="closeModal('ordersModal')">×</button></div><div id="ordersList"></div></div></div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-let products=JSON.parse(localStorage.getItem('forma_products')||'[]');
-let cart=JSON.parse(localStorage.getItem('forma_cart')||'{}');
-let orders=JSON.parse(localStorage.getItem('forma_orders')||'[]');
-let category='Все';
-function save(){localStorage.setItem('forma_products',JSON.stringify(products));localStorage.setItem('forma_cart',JSON.stringify(cart));localStorage.setItem('forma_orders',JSON.stringify(orders));}
+const SUPABASE_URL='https://wbkamqbfukjbyuzobaml.supabase.co';
+const SUPABASE_KEY='sb_publishable_4dgJj0sxaACekxgjQJzwTw_u1PFxS0P';
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let products=[],cart=JSON.parse(localStorage.getItem('forma_cart')||'{}'),category='Все',currentUser=null,currentProfile=null,admin=false;
+function saveCart(){localStorage.setItem('forma_cart',JSON.stringify(cart))}
 function money(n){return new Intl.NumberFormat('uk-UA').format(n)+' ₴'}
-function imgMarkup(p){return p.image?`<img src="${p.image}" alt="">`:(p.emoji||'📦')}
-function renderFilters(){let cats=['Все',...new Set(products.map(p=>p.category||'Інше'))];document.getElementById('filters').innerHTML=cats.map(c=>`<button class="chip ${c===category?'active':''}" onclick="category='${esc(c)}';renderFilters();renderProducts()">${esc(c)}</button>`).join('')}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function renderProducts(){let q=document.getElementById('search').value.toLowerCase();let list=products.filter(p=>(category==='Все'||(p.category||'Інше')===category)&&(p.name+' '+p.description+' '+p.category).toLowerCase().includes(q));let sort=document.getElementById('sort').value;if(sort==='low')list.sort((a,b)=>a.price-b.price);if(sort==='high')list.sort((a,b)=>b.price-a.price);
-document.getElementById('productCount').textContent=list.length+' товарів';document.getElementById('products').innerHTML=list.length?list.map(p=>`<article class="product"><div class="productimg" onclick="showProduct('${p.id}')">${imgMarkup(p)}</div><div class="productbody"><h3>${esc(p.name)}</h3><p>${esc(p.description||'')}</p><div class="productfoot"><span class="price">${money(p.price)}</span><button class="add" onclick="addToCart('${p.id}')">До кошика +</button></div><div class="muted" style="font-size:11px;margin-top:8px">${esc(p.category||'Інше')}</div><div class="admin-actions ${admin?'':'hidden'}" style="display:${admin?'flex':'none'};gap:6px;margin-top:10px"><button class="btn light" onclick="editProduct('${p.id}')">Изменить</button><button class="btn light" onclick="deleteProduct('${p.id}')">Удалить</button></div></div></article>`).join(''):(products.length===0?'<div class="empty">Пока нет товарів. Открой панель администратора и нажми «Додати товар», чтобы опубликовать первый товар.</div>':'<div class="empty">Нічого не знайдено. Спробуй змінити пошук або категорію.</div>')}
+function imgMarkup(p){return p.image_url?'<img src="'+esc(p.image_url)+'" alt="">':'📦'}
+function openModal(id){document.getElementById(id).classList.add('show')}
+function closeModal(id){document.getElementById(id).classList.remove('show')}
+function renderFilters(){let cats=['Все',...new Set(products.map(p=>p.category||'Інше'))];document.getElementById('filters').innerHTML=cats.map(c=>'<button class="chip '+(c===category?'active':'')+'" data-cat="'+esc(c)+'">'+esc(c)+'</button>').join('');document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{category=b.dataset.cat;renderFilters();renderProducts()})}
+function renderProducts(){let q=document.getElementById('search').value.toLowerCase(),list=products.filter(p=>(category==='Все'||(p.category||'Інше')===category)&&((p.name+' '+p.description+' '+p.category).toLowerCase().includes(q)));let sort=document.getElementById('sort').value;if(sort==='low')list.sort((a,b)=>a.price-b.price);if(sort==='high')list.sort((a,b)=>b.price-a.price);document.getElementById('productCount').textContent=list.length+' товарів';document.getElementById('products').innerHTML=list.length?list.map(p=>'<article class="product"><div class="productimg">'+imgMarkup(p)+'</div><div class="productbody"><h3>'+esc(p.name)+'</h3><p>'+esc(p.description||'')+'</p><div class="productfoot"><span class="price">'+money(p.price)+'</span><button class="add" data-add="'+p.id+'">До кошика +</button></div><div class="muted" style="font-size:11px;margin-top:8px">'+esc(p.category||'Інше')+'</div>'+(admin?'<div style="display:flex;gap:6px;margin-top:10px"><button class="btn light" data-edit="'+p.id+'">Змінити</button><button class="btn light" data-delete="'+p.id+'">Видалити</button></div>':'')+'</div></article>').join(''):'<div class="empty">'+(products.length?'Нічого не знайдено.':'Поки немає опублікованих товарів.')+'</div>';document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>addToCart(b.dataset.add));document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editProduct(b.dataset.edit));document.querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>deleteProduct(b.dataset.delete))}
+async function loadProducts(){const {data,error}=await db.from('products').select('*').eq('is_published',true).order('created_at',{ascending:false});if(error){console.error(error);alert('Не вдалося завантажити товари: '+error.message);return}products=data||[];renderFilters();renderProducts()}
 function updateCount(){document.getElementById('cartCount').textContent=Object.values(cart).reduce((a,b)=>a+b,0)}
-function addToCart(id){cart[id]=(cart[id]||0)+1;save();updateCount()}
+function addToCart(id){cart[id]=(cart[id]||0)+1;saveCart();updateCount()}
 function openCart(){renderCart();openModal('cartModal')}
-function renderCart(){let entries=Object.entries(cart).filter(([id,n])=>n>0&&products.some(p=>p.id===id));document.getElementById('cartItems').innerHTML=entries.length?entries.map(([id,n])=>{let p=products.find(x=>x.id===id);return `<div class="cartrow"><div class="cartthumb">${imgMarkup(p)}</div><div class="cartinfo"><b>${esc(p.name)}</b><span class="muted">${money(p.price)}</span></div><div class="qty"><button onclick="changeQty('${id}',-1)">−</button>${n}<button onclick="changeQty('${id}',1)">+</button></div></div>`}).join(''):'<div class="empty">Кошик пока пуста</div>';document.getElementById('cartTotal').textContent=money(entries.reduce((s,[id,n])=>s+products.find(p=>p.id===id).price*n,0))}
-function changeQty(id,d){cart[id]=(cart[id]||0)+d;if(cart[id]<=0)delete cart[id];save();updateCount();renderCart()}
+function renderCart(){let entries=Object.entries(cart).filter(([id,n])=>n>0&&products.some(p=>p.id===id));document.getElementById('cartItems').innerHTML=entries.length?entries.map(([id,n])=>{let p=products.find(x=>x.id===id);return '<div class="cartrow"><div class="cartthumb">'+imgMarkup(p)+'</div><div class="cartinfo"><b>'+esc(p.name)+'</b><span class="muted">'+money(p.price)+'</span></div><div class="qty"><button data-qty="'+id+'" data-d="-1">−</button>'+n+'<button data-qty="'+id+'" data-d="1">+</button></div></div>'}).join(''):'<div class="empty">Кошик порожній</div>';document.getElementById('cartTotal').textContent=money(entries.reduce((s,[id,n])=>s+Number(products.find(p=>p.id===id).price)*n,0));document.querySelectorAll('[data-qty]').forEach(b=>b.onclick=()=>{let id=b.dataset.qty;cart[id]=(cart[id]||0)+Number(b.dataset.d);if(cart[id]<=0)delete cart[id];saveCart();updateCount();renderCart()})}
 function showCheckout(){if(!Object.keys(cart).length){alert('Спочатку додай товари до кошика.');return}closeModal('cartModal');openModal('checkoutModal')}
-function openModal(id){document.getElementById(id).classList.add('show')}function closeModal(id){document.getElementById(id).classList.remove('show')}
-let admin=false;
-const ADMIN_SALT='6cff34fa9e497281a11a0afe356e619a',ADMIN_HASH='950fe4f1daea1be6089ecd98509cc8ccd94f46bacbfe4cf10b4ca1e7ce7c4e0d';
-async function isAdminPassword(value){
-  const enc=new TextEncoder(),salt=Uint8Array.from(ADMIN_SALT.match(/../g),x=>parseInt(x,16));
-  const key=await crypto.subtle.importKey('raw',enc.encode(value),'PBKDF2',false,['deriveBits']);
-  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:600000},key,256);
-  return Array.from(new Uint8Array(bits),b=>b.toString(16).padStart(2,'0')).join('')===ADMIN_HASH;
-}
-async function toggleAdmin(){
-  if(admin){closeAdmin();return;}
-  const pin=prompt('Введіть пароль адміністратора:');
-  if(pin===null)return;
-  if(!await isAdminPassword(pin)){alert('Неправильний пароль.');return;}
-  admin=true;
-  document.getElementById('adminbar').classList.add('show');
-  document.getElementById('adminToggle').textContent='Вийти з панелі';
-  renderProducts();
-}
-function closeAdmin(){
-  admin=false;
-  document.getElementById('adminbar').classList.remove('show');
-  document.getElementById('adminToggle').textContent='Панель адміністратора';
-  renderProducts();
-}
-function openProductForm(p=null){document.getElementById('productForm').reset();document.getElementById('editId').value=p?.id||'';document.getElementById('productFormTitle').textContent=p?'Редагувати товар':'Новий товар';if(p){pName.value=p.name;pPrice.value=p.price;pCategory.value=p.category||'';pDescription.value=p.description||'';pImage.value=p.image||''}openModal('productModal')}
-function editProduct(id){openProductForm(products.find(p=>p.id===id))}
-function deleteProduct(id){if(confirm('Видалити цей товар?')){products=products.filter(p=>p.id!==id);delete cart[id];save();renderFilters();renderProducts();updateCount()}}
-document.getElementById('productForm').addEventListener('submit',async e=>{e.preventDefault();let id=editId.value||'p'+Date.now();let old=products.find(p=>p.id===id);let image=pImage.value.trim()||old?.image||'';let file=pFile.files[0];if(file)image=await new Promise(resolve=>{let r=new FileReader();r.onload=()=>resolve(r.result);r.readAsDataURL(file)});let p={id,name:pName.value.trim(),price:Number(pPrice.value),category:pCategory.value.trim()||'Інше',description:pDescription.value.trim(),image,emoji:'📦'};let ix=products.findIndex(x=>x.id===id);if(ix>=0)products[ix]=p;else products.unshift(p);save();closeModal('productModal');renderFilters();renderProducts()});
-document.getElementById('checkoutForm').addEventListener('submit',e=>{e.preventDefault();let items=Object.entries(cart).map(([id,n])=>{let p=products.find(x=>x.id===id);return p?{name:p.name,price:p.price,qty:n}:null}).filter(Boolean);let total=items.reduce((s,p)=>s+p.price*p.qty,0);orders.unshift({id:'№'+(1000+orders.length+1),date:new Date().toLocaleString('ru-RU'),name:buyerName.value,phone:buyerPhone.value,address:buyerAddress.value,payment:payment.value,items,total});cart={};save();updateCount();closeModal('checkoutModal');e.target.reset();alert('Замовлення прийнято в деморежимі! Дякуємо за покупку.');});
-function showProduct(id){let p=products.find(x=>x.id===id);if(p)alert(p.name+'\\n\\n'+p.description+'\\n\\nЦіна: '+money(p.price))}
+function updateAccountButton(){document.getElementById('accountToggle').textContent=currentUser?(currentUser.email||'Мій акаунт'):'Реєстрація'}
+async function refreshUser(){const {data}=await db.auth.getSession();currentUser=data.session?.user||null;currentProfile=null;if(currentUser){const r=await db.from('profiles').select('*').eq('id',currentUser.id).maybeSingle();currentProfile=r.data||null}admin=!!currentProfile&&['seller','admin'].includes(currentProfile.role);document.getElementById('adminbar').classList.toggle('show',admin);document.getElementById('adminToggle').classList.toggle('hidden',!admin);updateAccountButton();renderProducts()}
+function openAccount(){document.getElementById('accountForm').reset();document.getElementById('accountForm').classList.toggle('hidden',!!currentUser);document.getElementById('accountSwitch').classList.toggle('hidden',!!currentUser);document.getElementById('accountLoggedIn').classList.toggle('hidden',!currentUser);document.getElementById('accountTitle').textContent=currentUser?'Мій акаунт':'Реєстрація';if(currentUser){document.getElementById('accountWelcome').textContent='Ви увійшли як '+currentUser.email;document.getElementById('accountWelcome').insertAdjacentHTML('beforeend','<br><button class="btn light" type="button" id="logoutBtn">Вийти</button>');document.getElementById('logoutBtn').onclick=logoutAccount}else setAccountMode('register');openModal('accountModal')}
 let accountMode='register';
-let currentAccount=JSON.parse(localStorage.getItem('forma_current_account')||'null');
-function getAccounts(){return JSON.parse(localStorage.getItem('forma_accounts')||'[]')}
-async function hashPassword(password,salt){
-  const data=new TextEncoder().encode(salt+password);
-  const digest=await crypto.subtle.digest('SHA-256',data);
-  return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
-}
-function setAccountMode(mode){
-  accountMode=mode;
-  document.getElementById('accountTitle').textContent=mode==='register'?'Створити акаунт':'Вхід в акаунт';
-  document.getElementById('accountNameGroup').classList.toggle('hidden',mode!=='register');
-  document.getElementById('accountName').required=mode==='register';
-  document.getElementById('accountPassword').autocomplete=mode==='register'?'new-password':'current-password';
-  document.getElementById('accountSubmit').textContent=mode==='register'?'Зареєструватися':'Увійти';
-  document.getElementById('accountSwitch').innerHTML=mode==='register'?'Вже маєш акаунт? <button class="btn light" type="button" onclick="setAccountMode(\'login\')">Увійти</button>':'Ще не маєш акаунта? <button class="btn light" type="button" onclick="setAccountMode(\'register\')">Реєстрація</button>';
-}
-function updateAccountButton(){
-  const btn=document.getElementById('accountToggle');
-  btn.textContent=currentAccount?(currentAccount.name||'Мій акаунт'):'Реєстрація';
-}
-function openAccount(){
-  document.getElementById('accountForm').reset();
-  const logged=!!currentAccount;
-  document.getElementById('accountForm').classList.toggle('hidden',logged);
-  document.getElementById('accountSwitch').classList.toggle('hidden',logged);
-  document.getElementById('accountLoggedIn').classList.toggle('hidden',!logged);
-  if(logged){
-    document.getElementById('accountTitle').textContent='Мій акаунт';
-    document.getElementById('accountWelcome').textContent='Ви увійшли як '+currentAccount.email;
-  }else setAccountMode('register');
-  openModal('accountModal');
-}
-function logoutAccount(){
-  currentAccount=null;
-  localStorage.removeItem('forma_current_account');
-  closeModal('accountModal');
-  updateAccountButton();
-}
-document.getElementById('accountForm').addEventListener('submit',async e=>{
-  e.preventDefault();
-  const name=document.getElementById('accountName').value.trim();
-  const email=document.getElementById('accountEmail').value.trim().toLowerCase();
-  const password=document.getElementById('accountPassword').value;
-  const accounts=getAccounts();
-  if(accountMode==='register'){
-    if(accounts.some(a=>a.email===email)){alert('Ця пошта вже зареєстрована. Увійдіть в акаунт.');return}
-    const salt=crypto.getRandomValues(new Uint8Array(16));
-    const saltHex=Array.from(salt,b=>b.toString(16).padStart(2,'0')).join('');
-    accounts.push({name,email,salt:saltHex,passwordHash:await hashPassword(password,saltHex)});
-    localStorage.setItem('forma_accounts',JSON.stringify(accounts));
-    currentAccount={name,email};
-  }else{
-    const account=accounts.find(a=>a.email===email);
-    if(!account||await hashPassword(password,account.salt)!==account.passwordHash){alert('Неправильна пошта або пароль.');return}
-    currentAccount={name:account.name,email:account.email};
-  }
-  localStorage.setItem('forma_current_account',JSON.stringify(currentAccount));
-  updateAccountButton();
-  openAccount();
-});
-updateAccountButton();
-renderFilters();renderProducts();updateCount();
+function setAccountMode(mode){accountMode=mode;document.getElementById('accountTitle').textContent=mode==='register'?'Створити акаунт':'Вхід в акаунт';document.getElementById('accountNameGroup').classList.toggle('hidden',mode!=='register');document.getElementById('accountName').required=mode==='register';document.getElementById('accountPassword').autocomplete=mode==='register'?'new-password':'current-password';document.getElementById('accountSubmit').textContent=mode==='register'?'Зареєструватися':'Увійти';document.getElementById('accountSwitch').innerHTML=mode==='register'?'Вже маєш акаунт? <button class="btn light" type="button" id="switchLogin">Увійти</button>':'Ще не маєш акаунта? <button class="btn light" type="button" id="switchRegister">Реєстрація</button>';let b=document.getElementById(mode==='register'?'switchLogin':'switchRegister');b.onclick=()=>setAccountMode(mode==='register'?'login':'register')}
+async function logoutAccount(){await db.auth.signOut();closeModal('accountModal');await refreshUser()}
+document.getElementById('accountForm').addEventListener('submit',async e=>{e.preventDefault();let name=document.getElementById('accountName').value.trim(),email=document.getElementById('accountEmail').value.trim(),password=document.getElementById('accountPassword').value;let result=accountMode==='register'?await db.auth.signUp({email,password,options:{data:{name}}}):await db.auth.signInWithPassword({email,password});if(result.error){alert(result.error.message);return}if(accountMode==='register'&&!result.data.session){alert('Перевір пошту та підтвердь реєстрацію, потім увійди.');return}await refreshUser();openAccount()});
+function toggleAdmin(){if(!admin)return;document.getElementById('adminbar').classList.toggle('show')}
+function closeAdmin(){document.getElementById('adminbar').classList.remove('show')}
+function openProductForm(p=null){if(!admin){alert('Додавати товари можуть лише продавці.');return}document.getElementById('productForm').reset();document.getElementById('editId').value=p?.id||'';document.getElementById('productFormTitle').textContent=p?'Редагувати товар':'Новий товар';if(p){pName.value=p.name;pPrice.value=p.price;pCategory.value=p.category||'';pDescription.value=p.description||'';pImage.value=p.image_url||''}openModal('productModal')}
+function editProduct(id){openProductForm(products.find(p=>p.id===id))}
+async function deleteProduct(id){if(!admin||!confirm('Видалити цей товар?'))return;const {error}=await db.from('products').delete().eq('id',id);if(error){alert(error.message);return}delete cart[id];saveCart();await loadProducts();updateCount()}
+document.getElementById('productForm').addEventListener('submit',async e=>{e.preventDefault();if(!admin||!currentUser)return;let id=document.getElementById('editId').value,name=pName.value.trim(),price=Number(pPrice.value),categoryName=pCategory.value.trim()||'Інше',description=pDescription.value.trim(),image_url=pImage.value.trim();let file=pFile.files[0];if(file){let path=currentUser.id+'/'+Date.now()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');let up=await db.storage.from('product-images').upload(path,file,{upsert:true});if(up.error){alert(up.error.message);return}image_url=db.storage.from('product-images').getPublicUrl(path).data.publicUrl}let payload={owner_id:currentUser.id,name,price,category:categoryName,description,image_url,is_published:true};let result=id?await db.from('products').update(payload).eq('id',id):await db.from('products').insert(payload);if(result.error){alert(result.error.message);return}closeModal('productModal');await loadProducts()});
+document.getElementById('checkoutForm').addEventListener('submit',async e=>{e.preventDefault();let items=Object.entries(cart).map(([id,n])=>{let p=products.find(x=>x.id===id);return p?{product_id:id,name:p.name,price:Number(p.price),qty:n}:null}).filter(Boolean);if(!items.length){alert('Кошик порожній');return}let total=items.reduce((s,p)=>s+p.price*p.qty,0);let payload={user_id:currentUser?.id||null,buyer_name:buyerName.value.trim(),buyer_phone:buyerPhone.value.trim(),delivery_address:buyerAddress.value.trim(),payment_method:payment.value,items,total};let {error}=await db.from('orders').insert(payload);if(error){alert('Не вдалося оформити замовлення: '+error.message);return}cart={};saveCart();updateCount();closeModal('checkoutModal');e.target.reset();alert('Замовлення успішно надіслано!')});
+document.getElementById('search').addEventListener('input',renderProducts);document.getElementById('sort').addEventListener('change',renderProducts);
+document.getElementById('accountSwitch').innerHTML='Вже маєш акаунт? <button class="btn light" type="button" id="initialLogin">Увійти</button>';document.getElementById('initialLogin').onclick=()=>setAccountMode('login');
+(async()=>{updateCount();await loadProducts();await refreshUser();db.auth.onAuthStateChange(()=>setTimeout(refreshUser,0))})();
 </script>
 </body></html>
